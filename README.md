@@ -44,6 +44,12 @@ Supported template tokens:
 - `{{uuid}}` -> random UUID
 - `{{cursor}}` -> cursor landing position after expansion
 
+## Reload snippets
+
+Open `poof://reload-snippets` to reload the current snippet directory without opening Settings or the menu. If Poof isn't running, its normal startup loads the snippets once.
+
+The scheme and host are case-insensitive. Poof ignores URLs with a path (even `/`), credentials, a port, a query or a fragment.
+
 ## Development
 
 ```bash

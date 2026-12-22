@@ -1,8 +1,21 @@
 import AppKit
 import Foundation
 
+struct SnippetReloadHandler {
+  // AppKit can deliver URLs before launch finishes. The initial reload covers those.
+  var onReload: (() -> Void)?
+
+  func open(_ urls: [URL]) {
+    guard urls.contains(where: { $0.absoluteString.lowercased() == "poof://reload-snippets" }) else {
+      return
+    }
+    onReload?()
+  }
+}
+
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+  private var reloadHandler = SnippetReloadHandler()
   private let preferences = Preferences()
   private lazy var appModel = AppModel(preferences: preferences)
   private lazy var snippetEngine = SnippetEngine(triggerMode: preferences.triggerMode)
@@ -18,10 +31,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     configStore.ensureBootstrapFilesExist()
     configStore.reload()
+    reloadHandler.onReload = { [weak self] in
+      self?.configStore.reload()
+    }
     configStore.startWatching()
 
     snippetEngine.start()
     statusItemController.updateConfigDirectory(path: configStore.configDirectoryURL.path)
+  }
+
+  func application(_ application: NSApplication, open urls: [URL]) {
+    reloadHandler.open(urls)
   }
 
   func applicationWillTerminate(_ notification: Notification) {
