@@ -3,6 +3,10 @@ import Carbon.HIToolbox
 import Foundation
 
 final class TextInjector {
+  static func usesClipboardPaste(for text: String) -> Bool {
+    text.contains("\n") || text.contains("\r")
+  }
+
   func replaceTypedText(
     deleteCount: Int,
     replacementText: String,
@@ -12,8 +16,11 @@ final class TextInjector {
 
     sendBackspaces(count: deleteCount)
 
-    let injectedByKeystrokes = injectTextByKeystroke(replacementText)
-    if !injectedByKeystrokes {
+    // Multi-line unicode strings posted as synthetic key events are mishandled by
+    // some apps (notably Ghostty and Cocoa text views): a newline in the event can
+    // be interpreted as a Return key command that discards the rest of the chunk.
+    // Clipboard paste delivers multi-line text intact via the app's normal paste path.
+    if Self.usesClipboardPaste(for: replacementText) || !injectTextByKeystroke(replacementText) {
       injectTextByClipboardPaste(replacementText)
     }
 
